@@ -2,12 +2,21 @@ name: Unsaidbyvir Auto-Post (IG + FB)
 
 on:
   schedule:
-    # Runs twice daily:
-    # 03:30 UTC = 9:00 AM IST
-    # 14:30 UTC = 8:00 PM IST
+    # 03:30 UTC = 9:00 AM IST  -> Image Post (auto mode)
+    # 14:30 UTC = 8:00 PM IST  -> Deep Male Voice Reel (auto mode)
     - cron: '30 3 * * *'
     - cron: '30 14 * * *'
-  workflow_dispatch: # Allows manual test run from GitHub Actions tab
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Choose post type'
+        required: true
+        default: 'reel'
+        type: choice
+        options:
+          - auto
+          - image
+          - reel
 
 permissions:
   contents: write
@@ -25,10 +34,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install system libs for Devanagari font shaping
+      - name: Install FFmpeg & Devanagari font shaping libs
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libraqm-dev libharfbuzz-dev libfribidi-dev fonts-noto-core
+          sudo apt-get install -y -qq ffmpeg libraqm-dev libharfbuzz-dev libfribidi-dev fonts-noto-core
 
       - name: Install Python dependencies
         run: pip install -r requirements.txt
@@ -39,10 +48,11 @@ jobs:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
           PAGE_WATERMARK: '@unsaidbyvir'
-        run: python generate_and_post.py
+          TTS_VOICE: 'hi-IN-MadhurNeural'
+          TTS_RATE: '-12%'
+          TTS_PITCH: '-6Hz'
+        run: python generate_and_post.py --mode ${{ github.event.inputs.mode || 'auto' }}
 
       - name: Save posted history
         run: |
