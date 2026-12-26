@@ -2,21 +2,12 @@ name: Unsaidbyvir Auto-Post (IG + FB)
 
 on:
   schedule:
-    # 03:30 UTC = 9:00 AM IST  -> Image Post (auto mode)
-    # 14:30 UTC = 8:00 PM IST  -> Deep Male Voice Reel (auto mode)
+    # Runs twice daily:
+    # 03:30 UTC = 9:00 AM IST
+    # 14:30 UTC = 8:00 PM IST
     - cron: '30 3 * * *'
     - cron: '30 14 * * *'
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: 'Choose post type'
-        required: true
-        default: 'reel'
-        type: choice
-        options:
-          - auto
-          - image
-          - reel
+  workflow_dispatch: # Manual trigger from GitHub Actions tab
 
 permissions:
   contents: write
@@ -34,25 +25,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install FFmpeg & Devanagari font shaping libs
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libraqm-dev libharfbuzz-dev libfribidi-dev fonts-noto-core
-
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Generate Shayari and Post to Instagram + Facebook Page
+      - name: Post next approved item from queue/
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
-          PAGE_WATERMARK: '@unsaidbyvir'
-          TTS_VOICE: 'hi-IN-MadhurNeural'
-          TTS_RATE: '-12%'
-          TTS_PITCH: '-6Hz'
-        run: python generate_and_post.py --mode ${{ github.event.inputs.mode || 'auto' }}
+        run: python generate_and_post.py
 
       - name: Save posted history
         run: |
